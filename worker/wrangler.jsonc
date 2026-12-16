@@ -6,19 +6,5 @@
   "vars": {
     "REPO": "Aranzard/BookCatalog",
     "SITE_ORIGIN": "https://aranzard.github.io"
-  },
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "CATALOG_LOCK",
-        "class_name": "CatalogLock"
-      }
-    ]
-  },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": ["CatalogLock"]
-    }
-  ]
+  }
 }
