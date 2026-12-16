@@ -18,69 +18,6 @@
   let books = [];
   let editingId = null;
   let busy = false;
-  let lockHeartbeat = null;
-  let hasLock = false;
-
-  function getClientId() {
-    try {
-      let id = sessionStorage.getItem("bookcatalog-client-id");
-      if (!id) {
-        id = crypto.randomUUID();
-        sessionStorage.setItem("bookcatalog-client-id", id);
-      }
-      return id;
-    } catch {
-      return crypto.randomUUID();
-    }
-  }
-
-  const clientId = getClientId();
-
-  async function sendLockAction(action, keepalive = false) {
-    return fetch(API_BASE + "/lock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, owner: clientId }),
-      keepalive
-    });
-  }
-
-  async function acquireLock() {
-    try {
-      const response = await sendLockAction("acquire");
-      if (response.status === 423) {
-        setStatus("Сайт уже используется другим посетителем.", "error");
-        alert("Каталог сейчас открыт у другого пользователя. Попробуйте позже.");
-        document.getElementById("add-button").disabled = true;
-        return false;
-      }
-      if (!response.ok) throw new Error("HTTP " + response.status);
-
-      hasLock = true;
-      lockHeartbeat = setInterval(async () => {
-        try {
-          const heartbeat = await sendLockAction("heartbeat");
-          if (heartbeat.status === 423) {
-            clearInterval(lockHeartbeat);
-            hasLock = false;
-            document.getElementById("add-button").disabled = true;
-            setStatus("Доступ к каталогу занят другим посетителем.", "error");
-            alert("Срок блокировки истёк, и каталог занял другой посетитель. Обновите страницу позже.");
-          }
-        } catch {
-          setStatus("Не удалось подтвердить, что каталог свободен.", "error");
-        }
-      }, 15000);
-
-      window.addEventListener("pagehide", () => {
-        if (hasLock) sendLockAction("release", true).catch(() => {});
-      });
-      return true;
-    } catch (error) {
-      setStatus("Не удалось проверить, свободен ли каталог: " + error.message, "error");
-      return false;
-    }
-  }
 
   function setStatus(message, kind = "") {
     status.textContent = message;
@@ -279,11 +216,5 @@
   document.getElementById("form-cancel-button").addEventListener("click", hideEditor);
   search.addEventListener("input", render);
 
-  if (API_BASE) {
-    acquireLock().then(locked => {
-      if (locked) loadBooks();
-    });
-  } else {
-    loadBooks();
-  }
+  loadBooks();
 })();
