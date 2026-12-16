@@ -77,6 +77,19 @@
       </footer>
     </section>
 
+
+    <dialog id="password-dialog" class="password-dialog">
+      <form id="password-form">
+        <h2>Подтвердите сохранение</h2>
+        <label for="write-password">Пароль для записи в GitHub</label>
+        <input id="write-password" type="password" autocomplete="current-password" required>
+        <div class="form-actions">
+          <button id="password-cancel" class="button button-secondary" type="button">Отмена</button>
+          <button class="button button-primary" type="submit">Продолжить</button>
+        </div>
+      </form>
+    </dialog>
+
     <footer class="page-footer">
       <span>BookCatalog</span>
       <span>Данные: <code>data/books.json</code></span>
