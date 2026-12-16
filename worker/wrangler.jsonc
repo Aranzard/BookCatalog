@@ -1,6 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bookcatalog-api",
+  "name": "bookcatalog",
   "main": "worker.js",
-  "compatibility_date": "2026-12-16"
+  "compatibility_date": "2026-12-16",
+  "vars": {
+    "REPO": "Aranzard/BookCatalog",
+    "SITE_ORIGIN": "https://aranzard.github.io"
+  }
 }
