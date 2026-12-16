@@ -1,3 +1,4 @@
+# Fresh Pages run: do not rerun an upload job within the same workflow run.
 name: Deploy BookCatalog to GitHub Pages
 
 on:
