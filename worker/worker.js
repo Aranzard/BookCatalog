@@ -22,7 +22,14 @@ export default {
     if (url.pathname === "/lock") {
       if (!env.CATALOG_LOCK) return json({ error: "Lock service is not configured." }, 503, allowedOrigin);
       const id = env.CATALOG_LOCK.idFromName("bookcatalog-single-client");
-      return env.CATALOG_LOCK.get(id).fetch(request);
+      const lockResponse = await env.CATALOG_LOCK.get(id).fetch(request);
+      const headers = new Headers(lockResponse.headers);
+      Object.assign(headers, corsHeaders(allowedOrigin));
+      return new Response(lockResponse.body, {
+        status: lockResponse.status,
+        statusText: lockResponse.statusText,
+        headers
+      });
     }
 
     if (url.pathname !== "/books") {
