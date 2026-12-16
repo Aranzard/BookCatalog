@@ -119,12 +119,42 @@
     }
   }
 
+  function requestPassword() {
+    const dialog = document.getElementById("password-dialog");
+    const form = document.getElementById("password-form");
+    const input = document.getElementById("write-password");
+    const cancel = document.getElementById("password-cancel");
+
+    return new Promise(resolve => {
+      const onSubmit = event => {
+        event.preventDefault();
+        if (!input.value) return;
+        dialog.close("save");
+      };
+      const onCancel = () => dialog.close("cancel");
+      const onClose = () => {
+        form.removeEventListener("submit", onSubmit);
+        cancel.removeEventListener("click", onCancel);
+        const value = dialog.returnValue === "save" ? input.value : null;
+        input.value = "";
+        resolve(value);
+      };
+
+      form.addEventListener("submit", onSubmit);
+      cancel.addEventListener("click", onCancel);
+      dialog.addEventListener("close", onClose, { once: true });
+      input.value = "";
+      dialog.showModal();
+      input.focus();
+    });
+  }
+
   async function saveBooks(nextBooks) {
     if (!API_BASE) {
       setStatus("Сохранение пока не настроено. Сначала нужно развернуть сервер Worker и указать его адрес в config.js.", "error");
       return false;
     }
-    const password = window.prompt("Введите пароль для сохранения изменений:");
+    const password = await requestPassword();
     if (password === null) return false;
 
     busy = true;
