@@ -1,18 +1,19 @@
 const FILE_PATH = "data/books.json";
+const ALLOWED_ORIGIN = "https://aranzard.github.io";
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    const allowedOrigin = env.SITE_ORIGIN || "";
+    const allowedOrigin = ALLOWED_ORIGIN;
 
     if (request.method === "OPTIONS") {
-      if (!allowedOrigin || origin !== allowedOrigin) {
+      if (origin !== allowedOrigin) {
         return new Response(null, { status: 403 });
       }
       return new Response(null, { headers: corsHeaders(allowedOrigin) });
     }
 
-    if (!allowedOrigin || origin !== allowedOrigin) {
+    if (origin !== allowedOrigin) {
       return json({ error: "Origin is not allowed." }, 403);
     }
 
@@ -28,7 +29,7 @@ export default {
     if (request.method === "GET") {
       try {
         const file = await githubFile(env);
-        const decoded = atob(file.content.replace(/\s/g, ""));
+        const decoded = atob(file.content.replace(/\\s/g, ""));
         const bytes = Uint8Array.from(decoded, char => char.charCodeAt(0));
         const text = new TextDecoder().decode(bytes);
         const books = JSON.parse(text);
@@ -57,7 +58,7 @@ export default {
 
       try {
         const current = await githubFile(env);
-        const content = JSON.stringify(books, null, 2) + "\n";
+        const content = JSON.stringify(books, null, 2) + "\\n";
         const bytes = new TextEncoder().encode(content);
         let binary = "";
         for (const byte of bytes) binary += String.fromCharCode(byte);
