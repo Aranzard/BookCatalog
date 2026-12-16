@@ -1,6 +1,4 @@
-// После публикации Cloudflare Worker вставьте сюда его публичный адрес.
-// Пример: https://bookcatalog-api.example.workers.dev
-// Не вставляйте сюда GitHub-токены или пароль.
+// Адрес Cloudflare Worker API. Не вставляйте сюда секреты.
 window.BOOKCATALOG_CONFIG = {
-  apiBase: ""
+  apiBase: "https://bookcatalog.pajmuskin077.workers.dev"
 };
