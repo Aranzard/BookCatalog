@@ -18,6 +18,13 @@ export default {
     }
 
     const url = new URL(request.url);
+
+    if (url.pathname === "/lock") {
+      if (!env.CATALOG_LOCK) return json({ error: "Lock service is not configured." }, 503, allowedOrigin);
+      const id = env.CATALOG_LOCK.idFromName("bookcatalog-single-client");
+      return env.CATALOG_LOCK.get(id).fetch(request);
+    }
+
     if (url.pathname !== "/books") {
       return json({ error: "Not found." }, 404, allowedOrigin);
     }
@@ -139,7 +146,7 @@ function validateBooks(books) {
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Write-Password",
     "Vary": "Origin"
   };
@@ -149,4 +156,59 @@ function json(data, status, origin = "", extraHeaders = {}) {
   const headers = { "Content-Type": "application/json; charset=utf-8", ...extraHeaders };
   if (origin) Object.assign(headers, corsHeaders(origin));
   return new Response(JSON.stringify(data), { status, headers });
+}
+
+export class CatalogLock {
+  constructor(state) {
+    this.state = state;
+  }
+
+  async fetch(request) {
+    const now = Date.now();
+    const current = await this.state.storage.get("lock");
+    const url = new URL(request.url);
+
+    if (request.method !== "POST") {
+      return new Response(JSON.stringify({ error: "Method not allowed." }), {
+        status: 405,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON." }), { status: 400 });
+    }
+
+    if (typeof body.owner !== "string" || !body.owner || body.owner.length > 100) {
+      return new Response(JSON.stringify({ error: "Invalid client identifier." }), { status: 400 });
+    }
+
+    if (body.action === "release") {
+      if (current && current.owner === body.owner) {
+        await this.state.storage.delete("lock");
+      }
+      return Response.json({ ok: true });
+    }
+
+    if (body.action === "acquire") {
+      if (current && current.expiresAt > now && current.owner !== body.owner) {
+        return Response.json({ occupied: true }, { status: 423 });
+      }
+      await this.state.storage.put("lock", { owner: body.owner, expiresAt: now + 45000 });
+      return Response.json({ ok: true });
+    }
+
+    if (body.action === "heartbeat") {
+      if (!current || current.owner !== body.owner || current.expiresAt <= now) {
+        return Response.json({ occupied: true }, { status: 423 });
+      }
+      await this.state.storage.put("lock", { owner: body.owner, expiresAt: now + 45000 });
+      return Response.json({ ok: true });
+    }
+
+    return Response.json({ error: "Unknown action." }, { status: 400 });
+  }
 }
