@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const API=(window.BOOKCATALOG_CONFIG?.apiBase||"").replace(/\/$/,"");
-  const names={books:"Книги",authors:"Авторы",genres:"Жанры",publishers:"Издательства",bindings:"Переплёты"};
-  let data={books:[],authors:[],genres:[],publishers:[],bindings:[]}, active="books", password=null, editing=null, sortKey=null, sortDirection=1;
+  const names={books:"Книги",authors:"Авторы",genres:"Жанры",publishers:"Издательства"};
+  let data={books:[],authors:[],genres:[],publishers:[]}, active="books", password=null, editing=null, sortKey=null, sortDirection=1;
   const $=id=>document.getElementById(id);
   const status=$("status"), tbody=$("data-body"), dialog=$("edit-dialog"), fields=$("edit-fields"), form=$("edit-form");
   function message(s,error=false){status.textContent=s;status.className="status"+(error?" status-error":"");}
@@ -40,8 +40,8 @@
   function render(){
     tabs(); $("section-title").textContent=names[active]; tbody.replaceChildren();
     const columns=active==="books"
-      ? [{label:"ID",key:"id"},{label:"Название",key:"title"},{label:"Автор",key:"author"},{label:"Год",key:"year"},{label:"Цена",key:"price"},{label:"Жанр",key:"genre"},{label:"Издательство",key:"publisher"},{label:"Переплёт",key:"binding"}]
-      : [{label:"ID",key:"id"},{label:({authors:"Автор",genres:"Жанр",publishers:"Издательство",bindings:"Переплёт"})[active],key:"name"}];
+      ? [{label:"ID",key:"id"},{label:"Название",key:"title"},{label:"Автор",key:"author"},{label:"Год",key:"year"},{label:"Цена",key:"price"},{label:"Жанр",key:"genre"},{label:"Издательство",key:"publisher"},{label:"Твёрдый переплёт",key:"is_hardcover"}]
+      : [{label:"ID",key:"id"},{label:({authors:"Автор",genres:"Жанр",publishers:"Издательство"})[active],key:"name"}];
     const head=$("table-head"); head.replaceChildren();
     for(const column of columns){
       const th=document.createElement("th");
@@ -73,7 +73,7 @@
     for(const x of filtered){
       const tr=document.createElement("tr");
       if(active==="books"){
-        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.binding);if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
+        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.is_hardcover===1?"true":x.is_hardcover===0?"false":"—");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
       }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}}
       tbody.append(tr);
     }
@@ -89,7 +89,7 @@
       inputField("Автор","author",item?.author??"", "text",true);
       inputField("Жанр","genre",item?.genre??"");
       selectField("Издательство","publisher_id","publishers",item?.publisher_id);
-      selectField("Переплёт","binding_id","bindings",item?.binding_id);
+      const wrap=document.createElement("label");wrap.className="checkbox-field";wrap.textContent="Твёрдый переплёт";const check=document.createElement("input");check.type="checkbox";check.name="is_hardcover";check.checked=item?.is_hardcover===1;wrap.append(check);fields.append(wrap);
     }else inputField("Название","name",item?.name,"text",true);
     dialog.showModal();
   }
@@ -102,7 +102,7 @@
         payload={title:fd.get("title").trim(),year:Number(fd.get("year")),price:fd.get("price")===""?null:Number(fd.get("price")),
           author:fd.get("author").trim(),genre:fd.get("genre").trim()||null,
           publisher_id:valueOf(fd,"publisher_id")===null?null:Number(valueOf(fd,"publisher_id")),
-          binding_id:valueOf(fd,"binding_id")===null?null:Number(valueOf(fd,"binding_id"))};
+          is_hardcover:fd.get("is_hardcover")==="on"?1:0};
       }else payload={name:fd.get("name").trim()};
       path="/"+active+(editing!==null?"/"+editing:"");method=editing===null?"POST":"PUT";
       await api(path,method,payload);dialog.close();await load();message("Изменения сохранены.");
