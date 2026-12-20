@@ -2,7 +2,7 @@
   "use strict";
   const API=(window.BOOKCATALOG_CONFIG?.apiBase||"").replace(/\/$/,"");
   const names={books:"Книги",authors:"Авторы",genres:"Жанры",publishers:"Издательства",bindings:"Переплёты"};
-  let data={books:[],authors:[],genres:[],publishers:[],bindings:[]}, active="books", password=null, editing=null;
+  let data={books:[],authors:[],genres:[],publishers:[],bindings:[]}, active="books", password=null, editing=null, sortKey=null, sortDirection=1;
   const $=id=>document.getElementById(id);
   const status=$("status"), tbody=$("data-body"), dialog=$("edit-dialog"), fields=$("edit-fields"), form=$("edit-form");
   function message(s,error=false){status.textContent=s;status.className="status"+(error?" status-error":"");}
@@ -40,10 +40,18 @@
   function render(){
     tabs(); $("section-title").textContent=names[active]; tbody.replaceChildren();
     const columns=active==="books"
-      ? ["ID","Название","Автор","Год","Цена","Жанр","Издательство","Переплёт"]
-      : ["ID",({authors:"Автор",genres:"Жанр",publishers:"Издательство",bindings:"Переплёт"})[active]];
+      ? [{label:"ID",key:"id"},{label:"Название",key:"title"},{label:"Автор",key:"author"},{label:"Год",key:"year"},{label:"Цена",key:"price"},{label:"Жанр",key:"genre"},{label:"Издательство",key:"publisher"},{label:"Переплёт",key:"binding"}]
+      : [{label:"ID",key:"id"},{label:({authors:"Автор",genres:"Жанр",publishers:"Издательство",bindings:"Переплёт"})[active],key:"name"}];
     const head=$("table-head"); head.replaceChildren();
-    for(const label of columns){const th=document.createElement("th");th.textContent=label;head.append(th);}if(password){const th=document.createElement("th");th.className="actions-cell";head.append(th);}
+    for(const column of columns){
+      const th=document.createElement("th");
+      th.textContent=column.label+(sortKey===column.key?(sortDirection===1?" ▲":" ▼"):"");
+      th.className="sortable";th.tabIndex=0;th.setAttribute("role","button");th.setAttribute("aria-label","Сортировать по столбцу "+column.label);
+      const sort=()=>{if(sortKey===column.key)sortDirection*=-1;else{sortKey=column.key;sortDirection=1;}render();};
+      th.addEventListener("click",sort);th.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sort();}});
+      head.append(th);
+    }
+    if(password){const th=document.createElement("th");th.className="actions-cell";head.append(th);}
     const rows=data[active]||[];
     $("count").textContent=rows.length+" записей";
     $("add-button").textContent=password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
@@ -51,6 +59,16 @@
     $("search").placeholder="Поиск: "+names[active].toLocaleLowerCase("ru");
     const q=$("search").value.trim().toLocaleLowerCase("ru");
     const filtered=rows.filter(x=>Object.values(x).some(v=>String(v??"").toLocaleLowerCase("ru").includes(q)));
+    if(sortKey){
+      filtered.sort((a,b)=>{
+        const av=a[sortKey],bv=b[sortKey];
+        if(av==null||av==="")return bv==null||bv==""?0:1;
+        if(bv==null||bv==="")return -1;
+        const an=typeof av==="number"?av:Number(av),bn=typeof bv==="number"?bv:Number(bv);
+        const cmp=Number.isFinite(an)&&Number.isFinite(bn)?an-bn:String(av).localeCompare(String(bv),"ru",{numeric:true,sensitivity:"base"});
+        return cmp*sortDirection;
+      });
+    }
     if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=(active==="books"?8:2)+(password?1:0);td.className="empty";td.textContent="Записей не найдено.";tr.append(td);tbody.append(tr);return;}
     for(const x of filtered){
       const tr=document.createElement("tr");
@@ -90,7 +108,7 @@
       await api(path,method,payload);dialog.close();await load();message("Изменения сохранены.");
     }catch(err){message(err.message,true);}
   });
-  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.tab;$("search").value="";render();}));
+  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.tab;sortKey=null;sortDirection=1;$("search").value="";render();}));
   $("add-button").onclick=()=>password?openEditor():($("login-error").hidden=true,$("login-dialog").showModal());
   $("login-form").addEventListener("submit",async e=>{
     e.preventDefault();$("login-error").hidden=true;
