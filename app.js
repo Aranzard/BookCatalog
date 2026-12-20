@@ -108,10 +108,10 @@
         year: Number(book.year)
       }));
       render();
-      setStatus(API_BASE ? "Каталог загружен из GitHub." : "Каталог загружен. Для сохранения в GitHub нужно настроить сервер API.", API_BASE ? "success" : "notice");
+      setStatus(API_BASE ? "Каталог загружен из базы данных." : "Каталог загружен из резервного JSON. Для работы с базой настройте API.", API_BASE ? "success" : "notice");
       document.getElementById("storage-note").textContent = API_BASE
-        ? "Сохранение создаёт commit в GitHub."
-        : "Пока доступен просмотр. Запись включится после настройки API.";
+        ? "Изменения сохраняются в облачную базу данных."
+        : "Режим просмотра резервного JSON. Запись недоступна.";
     } catch (error) {
       books = [];
       render();
@@ -121,7 +121,7 @@
 
   function requestPassword() {
     const dialog = document.getElementById("password-dialog");
-    const form = document.getElementById("password-form");
+    const passwordForm = document.getElementById("password-form");
     const input = document.getElementById("write-password");
     const cancel = document.getElementById("password-cancel");
 
@@ -133,14 +133,14 @@
       };
       const onCancel = () => dialog.close("cancel");
       const onClose = () => {
-        form.removeEventListener("submit", onSubmit);
+        passwordForm.removeEventListener("submit", onSubmit);
         cancel.removeEventListener("click", onCancel);
         const value = dialog.returnValue === "save" ? input.value : null;
         input.value = "";
         resolve(value);
       };
 
-      form.addEventListener("submit", onSubmit);
+      passwordForm.addEventListener("submit", onSubmit);
       cancel.addEventListener("click", onCancel);
       dialog.addEventListener("close", onClose, { once: true });
       input.value = "";
@@ -151,7 +151,7 @@
 
   async function saveBooks(nextBooks) {
     if (!API_BASE) {
-      setStatus("Сохранение пока не настроено. Сначала нужно развернуть сервер Worker и указать его адрес в config.js.", "error");
+      setStatus("Сохранение не настроено: проверьте адрес Worker в config.js.", "error");
       return false;
     }
     const password = await requestPassword();
@@ -159,7 +159,7 @@
 
     busy = true;
     document.querySelectorAll("button").forEach(button => button.disabled = true);
-    setStatus("Сохранение в GitHub…");
+    setStatus("Сохранение в базу данных…");
     try {
       const response = await fetch(API_BASE + "/books", {
         method: "PUT",
@@ -170,7 +170,7 @@
       if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
       books = nextBooks;
       render();
-      setStatus("Изменения сохранены в GitHub. Commit: " + (result.commit || "создан"), "success");
+      setStatus("Изменения сохранены в облачную базу данных.", "success");
       return true;
     } catch (error) {
       setStatus("Не удалось сохранить: " + error.message, "error");
