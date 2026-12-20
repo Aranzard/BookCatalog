@@ -43,7 +43,7 @@
       ? ["ID","Название","Автор","Год","Цена","Жанр","Издательство","Переплёт"]
       : ["ID",({authors:"Автор",genres:"Жанр",publishers:"Издательство",bindings:"Переплёт"})[active]];
     const head=$("table-head"); head.replaceChildren();
-    for(const label of columns){const th=document.createElement("th");th.textContent=label;head.append(th);}
+    for(const label of columns){const th=document.createElement("th");th.textContent=label;head.append(th);}if(password){const th=document.createElement("th");th.className="actions-cell";head.append(th);}
     const rows=data[active]||[];
     $("count").textContent=rows.length+" записей";
     $("add-button").textContent=password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
@@ -51,12 +51,12 @@
     $("search").placeholder="Поиск: "+names[active].toLocaleLowerCase("ru");
     const q=$("search").value.trim().toLocaleLowerCase("ru");
     const filtered=rows.filter(x=>Object.values(x).some(v=>String(v??"").toLocaleLowerCase("ru").includes(q)));
-    if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=active==="books"?8:2;td.className="empty";td.textContent="Записей не найдено.";tr.append(td);tbody.append(tr);return;}
+    if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=(active==="books"?8:2)+(password?1:0);td.className="empty";td.textContent="Записей не найдено.";tr.append(td);tbody.append(tr);return;}
     for(const x of filtered){
       const tr=document.createElement("tr");
       if(active==="books"){
-        cell(tr,x.id,"id-cell");const titleCell=cell(tr,x.title,"title-cell");if(password){action(titleCell,"Изменить",()=>openEditor(x));action(titleCell,"Удалить",()=>remove(x),true);}cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.binding);
-      }else{cell(tr,x.id,"id-cell");const nameCell=cell(tr,x.name,"title-cell");if(password){action(nameCell,"Изменить",()=>openEditor(x));action(nameCell,"Удалить",()=>remove(x),true);}}
+        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.binding);if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
+      }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}}
       tbody.append(tr);
     }
   }
