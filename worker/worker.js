@@ -1,5 +1,11 @@
 const ALLOWED_ORIGIN = "https://aranzard.github.io";
 const LOGIN_NAME = "0";
+const TABLES = {
+  authors: { table: "Authors", fields: ["name"] },
+  genres: { table: "Genres", fields: ["name"] },
+  publishers: { table: "Publishers", fields: ["name"] },
+  bindings: { table: "Bindings", fields: ["name"] }
+};
 
 export default {
   async fetch(request, env) {
@@ -9,111 +15,109 @@ export default {
       return new Response(null, { headers: corsHeaders() });
     }
     if (origin !== ALLOWED_ORIGIN) return json({ error: "Origin is not allowed." }, 403);
-
-    const url = new URL(request.url);
     if (!env.DB) return json({ error: "D1 database is not configured." }, 500);
 
-    if (url.pathname === "/auth" && request.method === "POST") {
-      let credentials;
-      try { credentials = await request.json(); }
-      catch { return json({ error: "Некорректный запрос." }, 400); }
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, "") || "/";
 
-      if (!env.WRITE_PASSWORD ||
-          credentials.username !== LOGIN_NAME ||
-          credentials.password !== env.WRITE_PASSWORD) {
+    if (path === "/auth" && request.method === "POST") {
+      let credentials;
+      try { credentials = await request.json(); } catch { return json({ error: "Некорректный запрос." }, 400); }
+      if (!env.WRITE_PASSWORD || credentials.username !== LOGIN_NAME || credentials.password !== env.WRITE_PASSWORD)
         return json({ error: "Неверный пользователь или пароль." }, 401);
-      }
       return json({ ok: true });
     }
 
-    if (url.pathname !== "/books") return json({ error: "Not found." }, 404);
-
-    if (request.method === "GET") {
+    if (path === "/catalog" && request.method === "GET") {
       try {
-        const result = await env.DB.prepare(`
-          SELECT Books.id, Books.title, Authors.name AS author, Books.year,
-                 Books.price, Genres.name AS genre, Publishers.name AS publisher,
-                 Bindings.name AS binding
-          FROM Books
-          JOIN Authors ON Authors.id = Books.author_id
-          LEFT JOIN Genres ON Genres.id = Books.genre_id
-          LEFT JOIN Publishers ON Publishers.id = Books.publisher_id
-          LEFT JOIN Bindings ON Bindings.id = Books.binding_id
-          ORDER BY Books.id
-        `).all();
-        return json(result.results || [], 200, { "Cache-Control": "no-store" });
-      } catch {
-        return json({ error: "Не удалось прочитать каталог из базы данных." }, 500);
-      }
+        const [books, authors, genres, publishers, bindings] = await Promise.all([
+          env.DB.prepare(`SELECT b.id,b.title,b.year,b.price,b.author_id,b.genre_id,b.publisher_id,b.binding_id,
+            a.name AS author,g.name AS genre,p.name AS publisher,bd.name AS binding
+            FROM Books b JOIN Authors a ON a.id=b.author_id
+            LEFT JOIN Genres g ON g.id=b.genre_id LEFT JOIN Publishers p ON p.id=b.publisher_id
+            LEFT JOIN Bindings bd ON bd.id=b.binding_id ORDER BY b.id`).all(),
+          env.DB.prepare("SELECT id,name FROM Authors ORDER BY name").all(),
+          env.DB.prepare("SELECT id,name FROM Genres ORDER BY name").all(),
+          env.DB.prepare("SELECT id,name FROM Publishers ORDER BY name").all(),
+          env.DB.prepare("SELECT id,name FROM Bindings ORDER BY name").all()
+        ]);
+        return json({ books: books.results, authors: authors.results, genres: genres.results,
+          publishers: publishers.results, bindings: bindings.results }, 200, { "Cache-Control": "no-store" });
+      } catch { return json({ error: "Не удалось загрузить данные базы." }, 500); }
     }
 
-    if (request.method === "PUT") {
-      if (!env.WRITE_PASSWORD ||
-          request.headers.get("X-Write-Password") !== env.WRITE_PASSWORD) {
-        return json({ error: "Требуется авторизация." }, 401);
+    if (!["POST","PUT","DELETE"].includes(request.method)) return json({ error: "Not found." }, 404);
+    if (!env.WRITE_PASSWORD || request.headers.get("X-Write-Password") !== env.WRITE_PASSWORD)
+      return json({ error: "Требуется авторизация." }, 401);
+
+    try {
+      if (path === "/books" && request.method === "POST") {
+        const v = await request.json();
+        if (!validBook(v)) return json({ error: "Проверьте название, год, цену и автора." }, 400);
+        const r = await env.DB.prepare(`INSERT INTO Books(title,year,price,author_id,genre_id,publisher_id,binding_id)
+          VALUES(?,?,?,?,?,?,?)`).bind(v.title.trim(),v.year,v.price ?? null,v.author_id,v.genre_id ?? null,v.publisher_id ?? null,v.binding_id ?? null).run();
+        return json({ ok:true, id:r.meta.last_row_id });
+      }
+      if (path.startsWith("/books/")) {
+        const id = Number(path.split("/")[2]);
+        if (!Number.isInteger(id) || id < 1) return json({ error:"Некорректный ID." },400);
+        if (request.method === "DELETE") {
+          await env.DB.prepare("DELETE FROM Books WHERE id=?").bind(id).run();
+          return json({ ok:true });
+        }
+        const v = await request.json();
+        if (!validBook(v)) return json({ error:"Проверьте название, год, цену и автора." },400);
+        await env.DB.prepare(`UPDATE Books SET title=?,year=?,price=?,author_id=?,genre_id=?,publisher_id=?,binding_id=? WHERE id=?`)
+          .bind(v.title.trim(),v.year,v.price ?? null,v.author_id,v.genre_id ?? null,v.publisher_id ?? null,v.binding_id ?? null,id).run();
+        return json({ ok:true });
       }
 
-      let books;
-      try { books = await request.json(); }
-      catch { return json({ error: "Некорректный JSON." }, 400); }
-
-      const validationError = validateBooks(books);
-      if (validationError) return json({ error: validationError }, 400);
-
-      try {
-        const statements = [env.DB.prepare("DELETE FROM Books")];
-        const authors = [...new Set(books.map(book => book.author.trim()))];
-        for (const author of authors) {
-          statements.push(env.DB.prepare("INSERT OR IGNORE INTO Authors (name) VALUES (?)").bind(author));
+      const match = path.match(/^\/(authors|genres|publishers|bindings)(?:\/(\d+))?$/);
+      if (match) {
+        const [, key, idText] = match;
+        const cfg = TABLES[key];
+        if (request.method === "POST" && !idText) {
+          const v = await request.json();
+          if (!validName(v.name)) return json({ error:"Введите название." },400);
+          const r = await env.DB.prepare(`INSERT INTO ${cfg.table}(name) VALUES(?)`).bind(v.name.trim()).run();
+          return json({ ok:true,id:r.meta.last_row_id });
         }
-        for (const book of books) {
-          statements.push(env.DB.prepare(`
-            INSERT INTO Books (id, title, year, author_id)
-            SELECT ?, ?, ?, id FROM Authors WHERE name = ?
-          `).bind(book.id, book.title.trim(), book.year, book.author.trim()));
+        if (idText) {
+          const id=Number(idText);
+          if (request.method === "DELETE") {
+            await env.DB.prepare(`DELETE FROM ${cfg.table} WHERE id=?`).bind(id).run();
+            return json({ok:true});
+          }
+          if (request.method === "PUT") {
+            const v=await request.json();
+            if (!validName(v.name)) return json({error:"Введите название."},400);
+            await env.DB.prepare(`UPDATE ${cfg.table} SET name=? WHERE id=?`).bind(v.name.trim(),id).run();
+            return json({ok:true});
+          }
         }
-        await env.DB.batch(statements);
-        return json({ ok: true, count: books.length });
-      } catch {
-        return json({ error: "Не удалось сохранить изменения в базе данных." }, 500);
       }
+      return json({error:"Неизвестный адрес или операция."},404);
+    } catch (error) {
+      const message=String(error?.message || "");
+      if (message.includes("FOREIGN KEY")) return json({error:"Нельзя удалить запись: она используется в одной или нескольких книгах."},409);
+      if (message.includes("UNIQUE")) return json({error:"Такая запись уже существует."},409);
+      return json({error:"Не удалось выполнить операцию в базе данных."},500);
     }
-
-    return json({ error: "Method not allowed." }, 405, { Allow: "GET, POST, PUT, OPTIONS" });
   }
 };
 
-function validateBooks(books) {
-  if (!Array.isArray(books)) return "Ожидается список книг.";
-  if (books.length > 5000) return "Слишком много записей.";
-  const ids = new Set();
-  for (const book of books) {
-    if (!book || !Number.isSafeInteger(book.id) || book.id < 1)
-      return "У каждой книги должен быть положительный целый ID.";
-    if (ids.has(book.id)) return "ID книг не должны повторяться.";
-    ids.add(book.id);
-    if (typeof book.title !== "string" || !book.title.trim() || book.title.length > 200)
-      return "Проверьте название книги.";
-    if (typeof book.author !== "string" || !book.author.trim() || book.author.length > 160)
-      return "Проверьте имя автора.";
-    if (!Number.isInteger(book.year) || book.year < 1 || book.year > 3000)
-      return "Проверьте год издания.";
-  }
-  return "";
+function validName(name) { return typeof name==="string" && name.trim().length>0 && name.trim().length<=160; }
+function validBook(v) {
+  return v && typeof v.title==="string" && v.title.trim() && v.title.length<=200 &&
+    Number.isInteger(v.year) && v.year>=1 && v.year<=3000 &&
+    (v.price===null || v.price===undefined || (typeof v.price==="number" && Number.isFinite(v.price) && v.price>=0)) &&
+    Number.isInteger(v.author_id) && v.author_id>0 &&
+    [v.genre_id,v.publisher_id,v.binding_id].every(x=>x===null || x===undefined || (Number.isInteger(x)&&x>0));
 }
-
 function corsHeaders() {
-  return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-    "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Write-Password",
-    "Vary": "Origin"
-  };
+  return { "Access-Control-Allow-Origin":ALLOWED_ORIGIN,"Access-Control-Allow-Methods":"GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers":"Content-Type, X-Write-Password","Vary":"Origin" };
 }
-
-function json(data, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(), ...extraHeaders }
-  });
+function json(data,status=200,extra={}) {
+  return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...corsHeaders(),...extra}});
 }
