@@ -1,247 +1,109 @@
 (() => {
   "use strict";
-
-  const API_BASE = (window.BOOKCATALOG_CONFIG && window.BOOKCATALOG_CONFIG.apiBase || "").replace(/\/$/, "");
-  const DATA_URL = "./data/books.json";
-  const body = document.getElementById("books-body");
-  const status = document.getElementById("status");
-  const count = document.getElementById("count");
-  const search = document.getElementById("search");
-  const editor = document.getElementById("editor");
-  const form = document.getElementById("book-form");
-  const titleInput = document.getElementById("title");
-  const authorInput = document.getElementById("author");
-  const yearInput = document.getElementById("year");
-  const editorTitle = document.getElementById("editor-title");
-  const accessButton = document.getElementById("add-button");
-  const loginDialog = document.getElementById("login-dialog");
-  const loginForm = document.getElementById("login-form");
-  const usernameInput = document.getElementById("login-username");
-  const passwordInput = document.getElementById("login-password");
-  const loginError = document.getElementById("login-error");
-
-  let books = [];
-  let editingId = null;
-  let busy = false;
-  let authorizedPassword = null;
-
-  function setStatus(message, kind = "") {
-    status.textContent = message;
-    status.className = "status" + (kind ? " status-" + kind : "");
+  const API=(window.BOOKCATALOG_CONFIG?.apiBase||"").replace(/\/$/,"");
+  const names={books:"Книги",authors:"Авторы",genres:"Жанры",publishers:"Издательства",bindings:"Переплёты"};
+  let data={books:[],authors:[],genres:[],publishers:[],bindings:[]}, active="books", password=null, editing=null;
+  const $=id=>document.getElementById(id);
+  const status=$("status"), tbody=$("data-body"), dialog=$("edit-dialog"), fields=$("edit-fields"), form=$("edit-form");
+  function message(s,error=false){status.textContent=s;status.className="status"+(error?" status-error":"");}
+  async function api(path,method="GET",body=null){
+    const headers={}; if(body!==null) headers["Content-Type"]="application/json";
+    if(password) headers["X-Write-Password"]=password;
+    const r=await fetch(API+path,{method,headers,body:body===null?undefined:JSON.stringify(body),cache:"no-store"});
+    const result=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(result.error||("HTTP "+r.status));
+    return result;
   }
-
-  function updateAccessButton() {
-    accessButton.textContent = authorizedPassword ? "Добавить книгу" : "Авторизация";
-    accessButton.setAttribute("aria-label", authorizedPassword ? "Добавить книгу" : "Авторизация");
+  async function load(){
+    try{data=await api("/catalog"); render(); message("Данные загружены из Cloudflare D1.");}
+    catch(e){message("Ошибка загрузки: "+e.message,true);}
   }
-
-  function showEditor(book = null) {
-    if (!authorizedPassword) return;
-    editingId = book ? book.id : null;
-    editorTitle.textContent = book ? "Редактировать книгу" : "Новая книга";
-    titleInput.value = book ? book.title : "";
-    authorInput.value = book ? book.author : "";
-    yearInput.value = book ? book.year : new Date().getFullYear();
-    editor.hidden = false;
-    titleInput.focus();
+  function tabs(){
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===active));
   }
-
-  function hideEditor() {
-    editor.hidden = true;
-    form.reset();
-    editingId = null;
-  }
-
-  function makeCell(value, className = "") {
-    const cell = document.createElement("td");
-    cell.textContent = value == null ? "" : String(value);
-    if (className) cell.className = className;
-    return cell;
-  }
-
-  function render() {
-    const query = search.value.trim().toLocaleLowerCase("ru");
-    const visible = books.filter(book =>
-      String(book.title).toLocaleLowerCase("ru").includes(query) ||
-      String(book.author).toLocaleLowerCase("ru").includes(query) ||
-      String(book.id).includes(query) ||
-      String(book.year).includes(query)
-    ).sort((a, b) => a.id - b.id);
-
-    body.replaceChildren();
-    if (!visible.length) {
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-      cell.colSpan = 5;
-      cell.className = "empty";
-      cell.textContent = query ? "По вашему запросу ничего не найдено." : "Каталог пока пуст.";
-      row.append(cell);
-      body.append(row);
-    } else {
-      for (const book of visible) {
-        const row = document.createElement("tr");
-        row.append(makeCell(book.id, "id-cell"));
-        row.append(makeCell(book.title, "title-cell"));
-        row.append(makeCell(book.author));
-        row.append(makeCell(book.year, "year-cell"));
-        const actions = document.createElement("td");
-        actions.className = "actions-cell";
-        if (authorizedPassword) {
-          const edit = document.createElement("button");
-          edit.type = "button";
-          edit.className = "text-button";
-          edit.textContent = "Изменить";
-          edit.addEventListener("click", () => showEditor(book));
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.className = "text-button text-danger";
-          remove.textContent = "Удалить";
-          remove.addEventListener("click", () => removeBook(book.id));
-          actions.append(edit, remove);
-        }
-        row.append(actions);
-        body.append(row);
-      }
-    }
-    count.textContent = visible.length + " из " + books.length + " книг";
-  }
-
-  async function loadBooks() {
-    setStatus("Загрузка каталога…");
-    try {
-      const response = await fetch(API_BASE ? API_BASE + "/books" : DATA_URL, { cache: "no-store" });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
-      if (!Array.isArray(data)) throw new Error("Ожидался список книг");
-      books = data.map(book => ({
-        id: Number(book.id), title: String(book.title ?? ""),
-        author: String(book.author ?? ""), year: Number(book.year)
-      }));
-      render();
-      setStatus(API_BASE ? "Каталог загружен из базы данных." : "Каталог загружен из резервного JSON.", API_BASE ? "success" : "notice");
-      document.getElementById("storage-note").textContent = API_BASE
-        ? "Изменения сохраняются в облачную базу данных."
-        : "Режим просмотра резервного JSON. Запись недоступна.";
-    } catch (error) {
-      books = [];
-      render();
-      setStatus("Не удалось загрузить каталог: " + error.message, "error");
+  function cell(row,value,cls=""){const td=document.createElement("td");td.textContent=value??"—";if(cls)td.className=cls;row.append(td);}
+  function action(row,label,fn,danger=false){const b=document.createElement("button");b.className="text-button"+(danger?" text-danger":"");b.textContent=label;b.type="button";b.onclick=fn;row.append(b);}
+  function render(){
+    tabs(); $("section-title").textContent=names[active]; tbody.replaceChildren();
+    const rows=data[active]||[];
+    $("count").textContent=rows.length+" записей";
+    $("add-button").textContent=password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
+    $("add-button").disabled=false;
+    $("search").placeholder="Поиск: "+names[active].toLocaleLowerCase("ru");
+    const q=$("search").value.trim().toLocaleLowerCase("ru");
+    const filtered=rows.filter(x=>Object.values(x).some(v=>String(v??"").toLocaleLowerCase("ru").includes(q)));
+    if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=active==="books"?9:3;td.className="empty";td.textContent="Записей не найдено.";tr.append(td);tbody.append(tr);return;}
+    for(const x of filtered){
+      const tr=document.createElement("tr");
+      if(active==="books"){
+        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.binding);
+      }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");}
+      const actions=document.createElement("td");actions.className="actions-cell";
+      if(password){action(actions,"Изменить",()=>openEditor(x));action(actions,"Удалить",()=>remove(x),true);}
+      tr.append(actions);tbody.append(tr);
     }
   }
-
-  async function authorize(event) {
-    event.preventDefault();
-    if (!API_BASE) {
-      setStatus("Авторизация недоступна: API не настроен.", "error");
-      return;
-    }
-    loginError.hidden = true;
-    loginError.textContent = "";
-    const username = usernameInput.value.trim();
-    const password = passwordInput.value;
-    const submit = loginForm.querySelector('button[type="submit"]');
-    submit.disabled = true;
-    try {
-      const response = await fetch(API_BASE + "/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Не удалось войти.");
-      authorizedPassword = password;
-      passwordInput.value = "";
-      loginDialog.close();
-      updateAccessButton();
-      render();
-      setStatus("Вы авторизованы. Теперь можно добавлять и изменять книги.", "success");
-    } catch (error) {
-      loginError.textContent = "Неверный пользователь или пароль.";
-      loginError.hidden = false;
-      passwordInput.select();
-    } finally {
-      submit.disabled = false;
-    }
+  function selectField(label,key,collection,selected){
+    const wrap=document.createElement("label");wrap.textContent=label;
+    const s=document.createElement("select");s.name=key;
+    const empty=document.createElement("option");empty.value="";empty.textContent="Не указано";s.append(empty);
+    for(const item of data[collection]){const o=document.createElement("option");o.value=item.id;o.textContent=item.name;o.selected=Number(selected)===item.id;s.append(o);}
+    wrap.append(s);fields.append(wrap);
   }
-
-  async function saveBooks(nextBooks) {
-    if (!API_BASE || !authorizedPassword) {
-      setStatus("Сначала выполните авторизацию.", "error");
-      return false;
-    }
-    busy = true;
-    document.querySelectorAll("button").forEach(button => button.disabled = true);
-    setStatus("Сохранение в базу данных…");
-    try {
-      const response = await fetch(API_BASE + "/books", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", "X-Write-Password": authorizedPassword },
-        body: JSON.stringify(nextBooks)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "HTTP " + response.status);
-      books = nextBooks;
-      render();
-      setStatus("Изменения сохранены в облачную базу данных.", "success");
-      return true;
-    } catch (error) {
-      setStatus("Не удалось сохранить: " + error.message, "error");
-      if (error.message.includes("авторизац")) {
-        authorizedPassword = null;
-        updateAccessButton();
-        render();
-      }
-      return false;
-    } finally {
-      busy = false;
-      document.querySelectorAll("button").forEach(button => button.disabled = false);
-    }
+  function inputField(label,key,value,type="text",required=false){
+    const wrap=document.createElement("label");wrap.textContent=label;
+    const input=document.createElement("input");input.name=key;input.type=type;input.value=value??"";input.required=required;
+    if(type==="number"){input.step=key==="price"?"0.01":"1";if(key==="year"){input.min="1";input.max="3000";}if(key==="price")input.min="0";}
+    wrap.append(input);fields.append(wrap);
   }
-
-  loginForm.addEventListener("submit", authorize);
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (busy) return;
-    const title = titleInput.value.trim();
-    const author = authorInput.value.trim();
-    const year = Number(yearInput.value);
-    if (!title || !author || !Number.isInteger(year) || year < 1 || year > 3000) {
-      setStatus("Проверьте название, автора и год.", "error");
-      return;
-    }
-    let next;
-    if (editingId === null) {
-      const nextId = books.reduce((max, book) => Math.max(max, book.id), 0) + 1;
-      next = [...books, { id: nextId, title, author, year }];
-    } else {
-      next = books.map(book => book.id === editingId ? { ...book, title, author, year } : book);
-    }
-    if (await saveBooks(next)) hideEditor();
+  function openEditor(item=null){
+    if(!password){login();return;}
+    editing=item?.id??null; fields.replaceChildren();
+    $("dialog-title").textContent=(item?"Редактировать: ":"Добавить: ")+names[active].toLocaleLowerCase("ru");
+    if(active==="books"){
+      inputField("Название","title",item?.title,"text",true);
+      inputField("Год издания","year",item?.year??new Date().getFullYear(),"number",true);
+      inputField("Цена","price",item?.price??"","number");
+      selectField("Автор","author_id","authors",item?.author_id);
+      selectField("Жанр","genre_id","genres",item?.genre_id);
+      selectField("Издательство","publisher_id","publishers",item?.publisher_id);
+      selectField("Переплёт","binding_id","bindings",item?.binding_id);
+    }else inputField("Название","name",item?.name,"text",true);
+    dialog.showModal();
+  }
+  function valueOf(fd,key){const v=fd.get(key);return v===""?null:v;}
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const fd=new FormData(form);
+    try{
+      let payload,path,method;
+      if(active==="books"){
+        payload={title:fd.get("title").trim(),year:Number(fd.get("year")),price:fd.get("price")===""?null:Number(fd.get("price")),
+          author_id:Number(fd.get("author_id")),genre_id:valueOf(fd,"genre_id")===null?null:Number(valueOf(fd,"genre_id")),
+          publisher_id:valueOf(fd,"publisher_id")===null?null:Number(valueOf(fd,"publisher_id")),
+          binding_id:valueOf(fd,"binding_id")===null?null:Number(valueOf(fd,"binding_id"))};
+      }else payload={name:fd.get("name").trim()};
+      path="/"+active+(editing!==null?"/"+editing:"");method=editing===null?"POST":"PUT";
+      await api(path,method,payload);dialog.close();await load();message("Изменения сохранены.");
+    }catch(err){message(err.message,true);}
   });
-
-  async function removeBook(id) {
-    if (busy) return;
-    const book = books.find(item => item.id === id);
-    if (!book || !window.confirm('Удалить книгу «' + book.title + '»?')) return;
-    await saveBooks(books.filter(item => item.id !== id));
+  async function remove(item){
+    const label=active==="books"?item.title:item.name;
+    if(!confirm("Удалить запись «"+label+"»?"))return;
+    try{await api("/"+active+"/"+item.id,"DELETE");await load();message("Запись удалена.");}
+    catch(e){message(e.message,true);}
   }
-
-  accessButton.addEventListener("click", () => {
-    if (authorizedPassword) showEditor();
-    else {
-      loginForm.reset();
-      loginError.hidden = true;
-      loginError.textContent = "";
-      loginDialog.showModal();
-      usernameInput.focus();
-    }
+  function login(){ $("login-error").hidden=true;$("login-dialog").showModal(); }
+  $("login-form").addEventListener("submit",async e=>{
+    e.preventDefault();$("login-error").hidden=true;
+    try{const u=$("login-username").value.trim(),p=$("login-password").value;
+      const r=await fetch(API+"/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u,password:p})});
+      if(!r.ok)throw new Error();password=p;$("login-dialog").close();$("login-password").value="";render();message("Авторизация выполнена.");
+    }catch{$("login-error").textContent="Неверный пользователь или пароль.";$("login-error").hidden=false;}
   });
-  document.getElementById("cancel-button").addEventListener("click", hideEditor);
-  document.getElementById("form-cancel-button").addEventListener("click", hideEditor);
-  document.getElementById("login-cancel").addEventListener("click", () => loginDialog.close());
-  search.addEventListener("input", render);
-
-  updateAccessButton();
-  loadBooks();
+  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.tab;$("search").value="";render();}));
+  $("add-button").onclick=()=>password?openEditor():login();
+  $("search").addEventListener("input",render);
+  $("cancel-edit").onclick=()=>$("edit-dialog").close();
+  $("cancel-login").onclick=()=>$("login-dialog").close();
+  load();
 })();
