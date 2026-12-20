@@ -36,7 +36,8 @@ export default {
             LEFT JOIN Genres g ON g.id=b.genre_id LEFT JOIN Publishers p ON p.id=b.publisher_id ORDER BY b.id`).all(),
           env.DB.prepare("SELECT id,name FROM Authors ORDER BY name").all(),
           env.DB.prepare("SELECT id,name FROM Genres ORDER BY name").all(),
-          env.DB.prepare("SELECT id,name FROM Publishers ORDER BY name").all()
+          env.DB.prepare("SELECT id,name FROM Publishers ORDER BY name").all(),
+          env.DB.prepare("SELECT id,name FROM Bindings ORDER BY id").all()
         ]);
         return json({ books: books.results, authors: authors.results, genres: genres.results,
           publishers: publishers.results, bindings: bindings.results }, 200, { "Cache-Control": "no-store" });
