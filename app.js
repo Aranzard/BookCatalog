@@ -54,8 +54,8 @@
     if(password&&active!=="bindings"){const th=document.createElement("th");th.className="actions-cell";head.append(th);}
     const rows=data[active]||[];
     $("count").textContent=rows.length+" записей";
-    $("add-button").textContent=password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
-    $("add-button").disabled=false;
+    $("add-button").textContent=active==="bindings"?"Только просмотр":password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
+    $("add-button").disabled=active==="bindings";
     $("search").placeholder="Поиск: "+names[active].toLocaleLowerCase("ru");
     const q=$("search").value.trim().toLocaleLowerCase("ru");
     const filtered=rows.filter(x=>Object.values(x).some(v=>String(v??"").toLocaleLowerCase("ru").includes(q)));
