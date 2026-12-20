@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const API=(window.BOOKCATALOG_CONFIG?.apiBase||"").replace(/\/$/,"");
-  const names={books:"Книги",authors:"Авторы",genres:"Жанры",publishers:"Издательства"};
-  let data={books:[],authors:[],genres:[],publishers:[]}, active="books", password=null, editing=null, sortKey=null, sortDirection=1;
+  const names={books:"Книги",authors:"Авторы",genres:"Жанры",publishers:"Издательства",bindings:"Переплёты"};
+  let data={books:[],authors:[],genres:[],publishers:[],bindings:[]}, active="books", password=null, editing=null, sortKey=null, sortDirection=1;
   const $=id=>document.getElementById(id);
   const status=$("status"), tbody=$("data-body"), dialog=$("edit-dialog"), fields=$("edit-fields"), form=$("edit-form");
   function message(s,error=false){status.textContent=s;status.className="status"+(error?" status-error":"");}
@@ -41,7 +41,7 @@
     tabs(); $("section-title").textContent=names[active]; tbody.replaceChildren();
     const columns=active==="books"
       ? [{label:"ID",key:"id"},{label:"Название",key:"title"},{label:"Автор",key:"author"},{label:"Год",key:"year"},{label:"Цена",key:"price"},{label:"Жанр",key:"genre"},{label:"Издательство",key:"publisher"},{label:"Твёрдый переплёт",key:"is_hardcover"}]
-      : [{label:"ID",key:"id"},{label:({authors:"Автор",genres:"Жанр",publishers:"Издательство"})[active],key:"name"}];
+      : active==="bindings"?[{label:"ID",key:"id"},{label:"Переплёт",key:"name"}]:[{label:"ID",key:"id"},{label:({authors:"Автор",genres:"Жанр",publishers:"Издательство"})[active],key:"name"}];
     const head=$("table-head"); head.replaceChildren();
     for(const column of columns){
       const th=document.createElement("th");
@@ -51,7 +51,7 @@
       th.addEventListener("click",sort);th.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();sort();}});
       head.append(th);
     }
-    if(password){const th=document.createElement("th");th.className="actions-cell";head.append(th);}
+    if(password&&active!=="bindings"){const th=document.createElement("th");th.className="actions-cell";head.append(th);}
     const rows=data[active]||[];
     $("count").textContent=rows.length+" записей";
     $("add-button").textContent=password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
@@ -69,12 +69,12 @@
         return cmp*sortDirection;
       });
     }
-    if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=(active==="books"?8:2)+(password?1:0);td.className="empty";td.textContent="Записей не найдено.";tr.append(td);tbody.append(tr);return;}
+    if(!filtered.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=(active==="books"?8:2)+(password&&active!=="bindings"?1:0);td.className="empty";td.textContent="Записей не найдено.";tr.append(td);tbody.append(tr);return;}
     for(const x of filtered){
       const tr=document.createElement("tr");
       if(active==="books"){
         cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.is_hardcover===1?"true":x.is_hardcover===0?"false":"—");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
-      }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}}
+      }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");if(password&&active!=="bindings"){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}}
       tbody.append(tr);
     }
   }
@@ -109,7 +109,7 @@
     }catch(err){message(err.message,true);}
   });
   document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.tab;sortKey=null;sortDirection=1;$("search").value="";render();}));
-  $("add-button").onclick=()=>password?openEditor():($("login-error").hidden=true,$("login-dialog").showModal());
+  $("add-button").onclick=()=>{if(active==="bindings")return;password?openEditor():($("login-error").hidden=true,$("login-dialog").showModal());};
   $("login-form").addEventListener("submit",async e=>{
     e.preventDefault();$("login-error").hidden=true;
     try{const u=$("login-username").value.trim(),p=$("login-password").value;
