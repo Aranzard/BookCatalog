@@ -15,11 +15,6 @@ CREATE TABLE IF NOT EXISTS Publishers (
   name TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE IF NOT EXISTS Bindings (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL UNIQUE
-);
-
 CREATE TABLE IF NOT EXISTS Books (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -28,11 +23,10 @@ CREATE TABLE IF NOT EXISTS Books (
   author_id INTEGER NOT NULL,
   genre_id INTEGER,
   publisher_id INTEGER,
-  binding_id INTEGER,
+  is_hardcover INTEGER CHECK (is_hardcover IN (0,1)),
   FOREIGN KEY (author_id) REFERENCES Authors(id) ON UPDATE CASCADE ON DELETE RESTRICT,
   FOREIGN KEY (genre_id) REFERENCES Genres(id) ON UPDATE CASCADE ON DELETE RESTRICT,
   FOREIGN KEY (publisher_id) REFERENCES Publishers(id) ON UPDATE CASCADE ON DELETE RESTRICT,
-  FOREIGN KEY (binding_id) REFERENCES Bindings(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS idx_books_title ON Books(title);
@@ -40,4 +34,3 @@ CREATE INDEX IF NOT EXISTS idx_books_author_id ON Books(author_id);
 CREATE INDEX IF NOT EXISTS idx_books_genre_id ON Books(genre_id);
 CREATE INDEX IF NOT EXISTS idx_books_publisher_id ON Books(publisher_id);
 
-INSERT OR IGNORE INTO Bindings (name) VALUES ('Твёрдый'), ('Мягкий');
