@@ -18,6 +18,7 @@
   const loginForm = document.getElementById("login-form");
   const usernameInput = document.getElementById("login-username");
   const passwordInput = document.getElementById("login-password");
+  const loginError = document.getElementById("login-error");
 
   let books = [];
   let editingId = null;
@@ -134,6 +135,8 @@
       setStatus("Авторизация недоступна: API не настроен.", "error");
       return;
     }
+    loginError.hidden = true;
+    loginError.textContent = "";
     const username = usernameInput.value.trim();
     const password = passwordInput.value;
     const submit = loginForm.querySelector('button[type="submit"]');
@@ -153,7 +156,8 @@
       render();
       setStatus("Вы авторизованы. Теперь можно добавлять и изменять книги.", "success");
     } catch (error) {
-      setStatus(error.message, "error");
+      loginError.textContent = "Неверный пользователь или пароль.";
+      loginError.hidden = false;
       passwordInput.select();
     } finally {
       submit.disabled = false;
@@ -227,6 +231,8 @@
     if (authorizedPassword) showEditor();
     else {
       loginForm.reset();
+      loginError.hidden = true;
+      loginError.textContent = "";
       loginDialog.showModal();
       usernameInput.focus();
     }
