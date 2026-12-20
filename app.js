@@ -21,7 +21,9 @@
   function tabs(){
     document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===active));
   }
-  function cell(row,value,cls=""){const td=document.createElement("td");td.textContent=value??"—";if(cls)td.className=cls;row.append(td);}
+  function cell(row,value,cls=""){const td=document.createElement("td");td.textContent=value??"—";if(cls)td.className=cls;row.append(td);return td;}
+  function action(parent,label,fn,danger=false){const b=document.createElement("button");b.className="text-button"+(danger?" text-danger":"");b.textContent=label;b.type="button";b.onclick=fn;parent.append(b);}
+  async function remove(item){const label=active==="books"?item.title:item.name;if(!confirm("Удалить запись «"+label+"»?"))return;try{await api("/"+active+"/"+item.id,"DELETE");await load();message("Запись удалена.");}catch(e){message(e.message,true);}}
   function selectField(label,key,collection,selected){
     const wrap=document.createElement("label");wrap.textContent=label;
     const s=document.createElement("select");s.name=key;
@@ -53,8 +55,8 @@
     for(const x of filtered){
       const tr=document.createElement("tr");
       if(active==="books"){
-        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.binding);
-      }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");}
+        cell(tr,x.id,"id-cell");const titleCell=cell(tr,x.title,"title-cell");if(password){action(titleCell,"Изменить",()=>openEditor(x));action(titleCell,"Удалить",()=>remove(x),true);}cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.binding);
+      }else{cell(tr,x.id,"id-cell");const nameCell=cell(tr,x.name,"title-cell");if(password){action(nameCell,"Изменить",()=>openEditor(x));action(nameCell,"Удалить",()=>remove(x),true);}}
       tbody.append(tr);
     }
   }
