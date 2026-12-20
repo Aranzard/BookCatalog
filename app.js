@@ -40,7 +40,7 @@
   function render(){
     tabs(); $("section-title").textContent=names[active]; tbody.replaceChildren();
     const columns=active==="books"
-      ? [{label:"ID",key:"id"},{label:"Название",key:"title"},{label:"Автор",key:"author"},{label:"Год",key:"year"},{label:"Цена",key:"price"},{label:"Жанр",key:"genre"},{label:"Издательство",key:"publisher"},{label:"Твёрдый переплёт",key:"is_hardcover"}]
+      ? [{label:"ID",key:"id"},{label:"Название",key:"title"},{label:"Автор",key:"author"},{label:"Год",key:"year"},{label:"Цена",key:"price"},{label:"Жанр",key:"genre"},{label:"Издательство",key:"publisher"},{label:"Переплёт",key:"is_hardcover"}]
       : active==="bindings"?[{label:"ID",key:"id"},{label:"Переплёт",key:"name"}]:[{label:"ID",key:"id"},{label:({authors:"Автор",genres:"Жанр",publishers:"Издательство"})[active],key:"name"}];
     const head=$("table-head"); head.replaceChildren();
     for(const column of columns){
@@ -73,7 +73,7 @@
     for(const x of filtered){
       const tr=document.createElement("tr");
       if(active==="books"){
-        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.is_hardcover===1?"Да":x.is_hardcover===0?"Нет":"—");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
+        cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.is_hardcover===1?"Твёрдый":x.is_hardcover===0?"Мягкий":"—");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
       }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");if(password&&active!=="bindings"){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}}
       tbody.append(tr);
     }
