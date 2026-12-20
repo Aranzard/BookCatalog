@@ -4,7 +4,6 @@ const TABLES = {
   authors: { table: "Authors", fields: ["name"] },
   genres: { table: "Genres", fields: ["name"] },
   publishers: { table: "Publishers", fields: ["name"] },
-  bindings: { table: "Bindings", fields: ["name"] }
 };
 
 export default {
@@ -30,19 +29,17 @@ export default {
 
     if (path === "/catalog" && request.method === "GET") {
       try {
-        const [books, authors, genres, publishers, bindings] = await Promise.all([
-          env.DB.prepare(`SELECT b.id,b.title,b.year,b.price,b.author_id,b.genre_id,b.publisher_id,b.binding_id,
+        const [books, authors, genres, publishers] = await Promise.all([
+          env.DB.prepare(`SELECT b.id,b.title,b.year,b.price,b.author_id,b.genre_id,b.publisher_id,b.is_hardcover,
             a.name AS author,g.name AS genre,p.name AS publisher,bd.name AS binding
             FROM Books b JOIN Authors a ON a.id=b.author_id
-            LEFT JOIN Genres g ON g.id=b.genre_id LEFT JOIN Publishers p ON p.id=b.publisher_id
-            LEFT JOIN Bindings bd ON bd.id=b.binding_id ORDER BY b.id`).all(),
+            LEFT JOIN Genres g ON g.id=b.genre_id LEFT JOIN Publishers p ON p.id=b.publisher_id ORDER BY b.id`).all(),
           env.DB.prepare("SELECT id,name FROM Authors ORDER BY name").all(),
           env.DB.prepare("SELECT id,name FROM Genres ORDER BY name").all(),
-          env.DB.prepare("SELECT id,name FROM Publishers ORDER BY name").all(),
-          env.DB.prepare("SELECT id,name FROM Bindings ORDER BY name").all()
+          env.DB.prepare("SELECT id,name FROM Publishers ORDER BY name").all()
         ]);
         return json({ books: books.results, authors: authors.results, genres: genres.results,
-          publishers: publishers.results, bindings: bindings.results }, 200, { "Cache-Control": "no-store" });
+          publishers: publishers.results }, 200, { "Cache-Control": "no-store" });
       } catch { return json({ error: "Не удалось загрузить данные базы." }, 500); }
     }
 
@@ -56,8 +53,8 @@ export default {
         if (!validBook(v)) return json({ error: "Проверьте название, год, цену и автора." }, 400);
         const authorId = await findOrCreateName(env.DB, "Authors", v.author);
         const genreId = v.genre ? await findOrCreateName(env.DB, "Genres", v.genre) : null;
-        const r = await env.DB.prepare(`INSERT INTO Books(title,year,price,author_id,genre_id,publisher_id,binding_id)
-          VALUES(?,?,?,?,?,?,?)`).bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.binding_id ?? null).run();
+        const r = await env.DB.prepare(`INSERT INTO Books(title,year,price,author_id,genre_id,publisher_id,is_hardcover)
+          VALUES(?,?,?,?,?,?,?)`).bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.is_hardcover).run();
         return json({ ok:true, id:r.meta.last_row_id });
       }
       if (path.startsWith("/books/")) {
@@ -71,8 +68,8 @@ export default {
         if (!validBook(v)) return json({ error:"Проверьте название, год, цену и автора." },400);
         const authorId = await findOrCreateName(env.DB, "Authors", v.author);
         const genreId = v.genre ? await findOrCreateName(env.DB, "Genres", v.genre) : null;
-        await env.DB.prepare(`UPDATE Books SET title=?,year=?,price=?,author_id=?,genre_id=?,publisher_id=?,binding_id=? WHERE id=?`)
-          .bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.binding_id ?? null,id).run();
+        await env.DB.prepare(`UPDATE Books SET title=?,year=?,price=?,author_id=?,genre_id=?,publisher_id=?,is_hardcover=? WHERE id=?`)
+          .bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.is_hardcover,id).run();
         return json({ ok:true });
       }
 
@@ -123,7 +120,8 @@ function validBook(v) {
     Number.isInteger(v.year) && v.year>=1 && v.year<=3000 &&
     (v.price===null || v.price===undefined || (typeof v.price==="number" && Number.isFinite(v.price) && v.price>=0)) &&
     validName(v.author) && (v.genre===null || v.genre===undefined || v.genre==="" || validName(v.genre)) &&
-    [v.publisher_id,v.binding_id].every(x=>x===null || x===undefined || (Number.isInteger(x)&&x>0));
+    (v.publisher_id===null || v.publisher_id===undefined || (Number.isInteger(v.publisher_id)&&v.publisher_id>0)) &&
+    (v.is_hardcover===null || v.is_hardcover===undefined || v.is_hardcover===0 || v.is_hardcover===1);
 }
 function corsHeaders() {
   return { "Access-Control-Allow-Origin":ALLOWED_ORIGIN,"Access-Control-Allow-Methods":"GET, POST, PUT, DELETE, OPTIONS",
