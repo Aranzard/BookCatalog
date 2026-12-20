@@ -25,6 +25,11 @@
   function action(row,label,fn,danger=false){const b=document.createElement("button");b.className="text-button"+(danger?" text-danger":"");b.textContent=label;b.type="button";b.onclick=fn;row.append(b);}
   function render(){
     tabs(); $("section-title").textContent=names[active]; tbody.replaceChildren();
+    const columns=active==="books"
+      ? ["ID","Название","Автор","Год","Цена","Жанр","Издательство","Переплёт","Действия"]
+      : ["ID",names[active].slice(0,-1), "Действия"];
+    const head=$("table-head"); head.replaceChildren();
+    for(const label of columns){const th=document.createElement("th");th.textContent=label;head.append(th);}
     const rows=data[active]||[];
     $("count").textContent=rows.length+" записей";
     $("add-button").textContent=password?(active==="books"?"Добавить книгу":"Добавить запись"):"Авторизация";
