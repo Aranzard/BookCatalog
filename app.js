@@ -68,8 +68,8 @@
       inputField("Название","title",item?.title,"text",true);
       inputField("Год издания","year",item?.year??new Date().getFullYear(),"number",true);
       inputField("Цена","price",item?.price??"","number");
-      selectField("Автор","author_id","authors",item?.author_id);
-      selectField("Жанр","genre_id","genres",item?.genre_id);
+      inputField("Автор","author",item?.author??"", "text",true);
+      inputField("Жанр","genre",item?.genre??"");
       selectField("Издательство","publisher_id","publishers",item?.publisher_id);
       selectField("Переплёт","binding_id","bindings",item?.binding_id);
     }else inputField("Название","name",item?.name,"text",true);
@@ -82,7 +82,7 @@
       let payload,path,method;
       if(active==="books"){
         payload={title:fd.get("title").trim(),year:Number(fd.get("year")),price:fd.get("price")===""?null:Number(fd.get("price")),
-          author_id:Number(fd.get("author_id")),genre_id:valueOf(fd,"genre_id")===null?null:Number(valueOf(fd,"genre_id")),
+          author:fd.get("author").trim(),genre:fd.get("genre").trim()||null,
           publisher_id:valueOf(fd,"publisher_id")===null?null:Number(valueOf(fd,"publisher_id")),
           binding_id:valueOf(fd,"binding_id")===null?null:Number(valueOf(fd,"binding_id"))};
       }else payload={name:fd.get("name").trim()};
