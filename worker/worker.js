@@ -54,8 +54,10 @@ export default {
       if (path === "/books" && request.method === "POST") {
         const v = await request.json();
         if (!validBook(v)) return json({ error: "Проверьте название, год, цену и автора." }, 400);
+        const authorId = await findOrCreateName(env.DB, "Authors", v.author);
+        const genreId = v.genre ? await findOrCreateName(env.DB, "Genres", v.genre) : null;
         const r = await env.DB.prepare(`INSERT INTO Books(title,year,price,author_id,genre_id,publisher_id,binding_id)
-          VALUES(?,?,?,?,?,?,?)`).bind(v.title.trim(),v.year,v.price ?? null,v.author_id,v.genre_id ?? null,v.publisher_id ?? null,v.binding_id ?? null).run();
+          VALUES(?,?,?,?,?,?,?)`).bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.binding_id ?? null).run();
         return json({ ok:true, id:r.meta.last_row_id });
       }
       if (path.startsWith("/books/")) {
@@ -67,8 +69,10 @@ export default {
         }
         const v = await request.json();
         if (!validBook(v)) return json({ error:"Проверьте название, год, цену и автора." },400);
+        const authorId = await findOrCreateName(env.DB, "Authors", v.author);
+        const genreId = v.genre ? await findOrCreateName(env.DB, "Genres", v.genre) : null;
         await env.DB.prepare(`UPDATE Books SET title=?,year=?,price=?,author_id=?,genre_id=?,publisher_id=?,binding_id=? WHERE id=?`)
-          .bind(v.title.trim(),v.year,v.price ?? null,v.author_id,v.genre_id ?? null,v.publisher_id ?? null,v.binding_id ?? null,id).run();
+          .bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.binding_id ?? null,id).run();
         return json({ ok:true });
       }
 
@@ -107,12 +111,19 @@ export default {
 };
 
 function validName(name) { return typeof name==="string" && name.trim().length>0 && name.trim().length<=160; }
+async function findOrCreateName(db, table, value) {
+  const name = value.trim();
+  await db.prepare(`INSERT INTO ${table}(name) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM ${table} WHERE name = ? COLLATE NOCASE)`).bind(name, name).run();
+  const found = await db.prepare(`SELECT id FROM ${table} WHERE name = ? COLLATE NOCASE LIMIT 1`).bind(name).first();
+  if (!found) throw new Error("Не удалось найти или создать запись справочника.");
+  return found.id;
+}
 function validBook(v) {
   return v && typeof v.title==="string" && v.title.trim() && v.title.length<=200 &&
     Number.isInteger(v.year) && v.year>=1 && v.year<=3000 &&
     (v.price===null || v.price===undefined || (typeof v.price==="number" && Number.isFinite(v.price) && v.price>=0)) &&
-    Number.isInteger(v.author_id) && v.author_id>0 &&
-    [v.genre_id,v.publisher_id,v.binding_id].every(x=>x===null || x===undefined || (Number.isInteger(x)&&x>0));
+    validName(v.author) && (v.genre===null || v.genre===undefined || v.genre==="" || validName(v.genre)) &&
+    [v.publisher_id,v.binding_id].every(x=>x===null || x===undefined || (Number.isInteger(x)&&x>0));
 }
 function corsHeaders() {
   return { "Access-Control-Allow-Origin":ALLOWED_ORIGIN,"Access-Control-Allow-Methods":"GET, POST, PUT, DELETE, OPTIONS",
