@@ -29,7 +29,7 @@ export default {
 
     if (path === "/catalog" && request.method === "GET") {
       try {
-        const [books, authors, genres, publishers] = await Promise.all([
+        const [books, authors, genres, publishers, bindings] = await Promise.all([
           env.DB.prepare(`SELECT b.id,b.title,b.year,b.price,b.author_id,b.genre_id,b.publisher_id,b.is_hardcover,
             a.name AS author,g.name AS genre,p.name AS publisher
             FROM Books b JOIN Authors a ON a.id=b.author_id
@@ -39,7 +39,7 @@ export default {
           env.DB.prepare("SELECT id,name FROM Publishers ORDER BY name").all()
         ]);
         return json({ books: books.results, authors: authors.results, genres: genres.results,
-          publishers: publishers.results }, 200, { "Cache-Control": "no-store" });
+          publishers: publishers.results, bindings: bindings.results }, 200, { "Cache-Control": "no-store" });
       } catch { return json({ error: "Не удалось загрузить данные базы." }, 500); }
     }
 
