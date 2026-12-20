@@ -7,7 +7,7 @@
   <title>BookCatalog</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261216-reverted" defer></script>
+  <script src="./app.js?v=20261220-d1" defer></script>
 </head>
 <body>
   <main class="page">
@@ -73,15 +73,14 @@
       </div>
       <footer class="table-footer">
         <span id="count">0 книг</span>
-        <span id="storage-note">Изменения сохраняются в репозитории GitHub после настройки доступа.</span>
+        <span id="storage-note">Изменения сохраняются в облачную базу данных.</span>
       </footer>
     </section>
-
 
     <dialog id="password-dialog" class="password-dialog">
       <form id="password-form">
         <h2>Подтвердите сохранение</h2>
-        <label for="write-password">Пароль для записи в GitHub</label>
+        <label for="write-password">Пароль для изменения каталога</label>
         <input id="write-password" type="password" autocomplete="current-password" required>
         <div class="form-actions">
           <button id="password-cancel" class="button button-secondary" type="button">Отмена</button>
@@ -92,7 +91,7 @@
 
     <footer class="page-footer">
       <span>BookCatalog</span>
-      <span>Данные: <code>data/books.json</code></span>
+      <span>Хранилище: Cloudflare D1</span>
     </footer>
   </main>
 </body>
