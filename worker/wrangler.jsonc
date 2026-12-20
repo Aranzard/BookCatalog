@@ -6,5 +6,12 @@
   "vars": {
     "REPO": "Aranzard/BookCatalog",
     "SITE_ORIGIN": "https://aranzard.github.io"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bookcatalog-db",
+      "database_id": "28bea41c-aa2c-440f-a898-949fc4d5a67b"
+    }
+  ]
 }
