@@ -7,7 +7,7 @@
   <title>BookCatalog</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./config.js"></script>
-  <script src="./app.js?v=20261220-d1" defer></script>
+  <script src="./app.js?v=20261220-login" defer></script>
 </head>
 <body>
   <main class="page">
@@ -25,7 +25,7 @@
         <span class="sr-only">Поиск по названию или автору</span>
         <input id="search" type="search" placeholder="Поиск по названию или автору">
       </label>
-      <button id="add-button" class="button button-primary" type="button">Добавить книгу</button>
+      <button id="add-button" class="button button-primary" type="button">Авторизация</button>
     </section>
 
     <p id="status" class="status" role="status">Загрузка каталога…</p>
@@ -77,14 +77,16 @@
       </footer>
     </section>
 
-    <dialog id="password-dialog" class="password-dialog">
-      <form id="password-form">
-        <h2>Подтвердите сохранение</h2>
-        <label for="write-password">Пароль для изменения каталога</label>
-        <input id="write-password" type="password" autocomplete="current-password" required>
+    <dialog id="login-dialog" class="password-dialog">
+      <form id="login-form">
+        <h2>Авторизация</h2>
+        <label for="login-username">Пользователь</label>
+        <input id="login-username" name="username" autocomplete="username" required>
+        <label for="login-password">Пароль</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
         <div class="form-actions">
-          <button id="password-cancel" class="button button-secondary" type="button">Отмена</button>
-          <button class="button button-primary" type="submit">Продолжить</button>
+          <button id="login-cancel" class="button button-secondary" type="button">Отмена</button>
+          <button class="button button-primary" type="submit">Войти</button>
         </div>
       </form>
     </dialog>
