@@ -1,0 +1,330 @@
+{
+  "exported_at": "2026-12-21T06:46:35.251Z",
+  "source": "Cloudflare D1: bookcatalog-db",
+  "books": [
+    {
+      "id": 1,
+      "title": "Собачье сердце",
+      "year": 1925,
+      "price": 450,
+      "author_id": 1,
+      "genre_id": 6,
+      "publisher_id": 1,
+      "binding_id": 2,
+      "is_hardcover": 0
+    },
+    {
+      "id": 2,
+      "title": "1984",
+      "year": 1949,
+      "price": 520,
+      "author_id": 2,
+      "genre_id": 2,
+      "publisher_id": 2,
+      "binding_id": 2,
+      "is_hardcover": 0
+    },
+    {
+      "id": 3,
+      "title": "451 градус по Фаренгейту",
+      "year": 1953,
+      "price": 480,
+      "author_id": 3,
+      "genre_id": 3,
+      "publisher_id": 1,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 4,
+      "title": "Дюна",
+      "year": 1965,
+      "price": 650,
+      "author_id": 4,
+      "genre_id": 3,
+      "publisher_id": 3,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 5,
+      "title": "О мышах и людях",
+      "year": 1937,
+      "price": 430,
+      "author_id": 5,
+      "genre_id": 6,
+      "publisher_id": 2,
+      "binding_id": 2,
+      "is_hardcover": 0
+    },
+    {
+      "id": 6,
+      "title": "По ком звонит колокол",
+      "year": 1940,
+      "price": 560,
+      "author_id": 6,
+      "genre_id": 5,
+      "publisher_id": 3,
+      "binding_id": 1,
+      "is_hardcover": 1
+    },
+    {
+      "id": 7,
+      "title": "О дивный новый мир",
+      "year": 1932,
+      "price": 510,
+      "author_id": 7,
+      "genre_id": 2,
+      "publisher_id": 1,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 9,
+      "title": "Граф Монте-Кристо",
+      "year": 1844,
+      "price": 600,
+      "author_id": 9,
+      "genre_id": 4,
+      "publisher_id": 3,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 10,
+      "title": "Двадцать тысяч лье под водой",
+      "year": 1870,
+      "price": 490,
+      "author_id": 10,
+      "genre_id": 3,
+      "publisher_id": 1,
+      "binding_id": 1,
+      "is_hardcover": 1
+    },
+    {
+      "id": 11,
+      "title": "Собака Баскервилей",
+      "year": 1902,
+      "price": null,
+      "author_id": 11,
+      "genre_id": 10,
+      "publisher_id": null,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 12,
+      "title": "Франкенштейн",
+      "year": 1818,
+      "price": null,
+      "author_id": 12,
+      "genre_id": 8,
+      "publisher_id": null,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 13,
+      "title": "Портрет Дориана Грея",
+      "year": 1890,
+      "price": null,
+      "author_id": 13,
+      "genre_id": 5,
+      "publisher_id": 4,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 14,
+      "title": "Машина времени",
+      "year": 1895,
+      "price": null,
+      "author_id": 14,
+      "genre_id": 3,
+      "publisher_id": null,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 15,
+      "title": "Маленький принц",
+      "year": 1943,
+      "price": null,
+      "author_id": 15,
+      "genre_id": 7,
+      "publisher_id": null,
+      "binding_id": null,
+      "is_hardcover": null
+    },
+    {
+      "id": 17,
+      "title": "Легенды и мифы Древней Греции",
+      "year": 1914,
+      "price": 400,
+      "author_id": 32,
+      "genre_id": 11,
+      "publisher_id": 1,
+      "binding_id": 1,
+      "is_hardcover": 1
+    },
+    {
+      "id": 18,
+      "title": "2",
+      "year": 2026,
+      "price": null,
+      "author_id": 34,
+      "genre_id": null,
+      "publisher_id": null,
+      "binding_id": null,
+      "is_hardcover": 0
+    }
+  ],
+  "authors": [
+    {
+      "id": 1,
+      "name": "Михаил Булгаков"
+    },
+    {
+      "id": 2,
+      "name": "Джордж Оруэлл"
+    },
+    {
+      "id": 3,
+      "name": "Рэй Брэдбери"
+    },
+    {
+      "id": 4,
+      "name": "Фрэнк Герберт"
+    },
+    {
+      "id": 5,
+      "name": "Джон Стейнбек"
+    },
+    {
+      "id": 6,
+      "name": "Эрнест Хемингуэй"
+    },
+    {
+      "id": 7,
+      "name": "Олдос Хаксли"
+    },
+    {
+      "id": 8,
+      "name": "Роберт Льюис Стивенсон"
+    },
+    {
+      "id": 9,
+      "name": "Александр Дюма"
+    },
+    {
+      "id": 10,
+      "name": "Жюль Верн"
+    },
+    {
+      "id": 11,
+      "name": "Артур Конан Дойл"
+    },
+    {
+      "id": 12,
+      "name": "Мэри Шелли"
+    },
+    {
+      "id": 13,
+      "name": "Оскар Уайльд"
+    },
+    {
+      "id": 14,
+      "name": "Герберт Уэллс"
+    },
+    {
+      "id": 15,
+      "name": "Антуан де Сент-Экзюпери"
+    },
+    {
+      "id": 32,
+      "name": "Николай Кун"
+    },
+    {
+      "id": 34,
+      "name": "22"
+    }
+  ],
+  "genres": [
+    {
+      "id": 1,
+      "name": "Фантастика"
+    },
+    {
+      "id": 2,
+      "name": "Антиутопия"
+    },
+    {
+      "id": 3,
+      "name": "Научная фантастика"
+    },
+    {
+      "id": 4,
+      "name": "Приключения"
+    },
+    {
+      "id": 5,
+      "name": "Роман"
+    },
+    {
+      "id": 6,
+      "name": "Повесть"
+    },
+    {
+      "id": 7,
+      "name": "Детская литература"
+    },
+    {
+      "id": 8,
+      "name": "Ужасы"
+    },
+    {
+      "id": 9,
+      "name": "Философская проза"
+    },
+    {
+      "id": 10,
+      "name": "Детектив"
+    },
+    {
+      "id": 11,
+      "name": "Мифология"
+    }
+  ],
+  "publishers": [
+    {
+      "id": 1,
+      "name": "АСТ"
+    },
+    {
+      "id": 2,
+      "name": "Эксмо"
+    },
+    {
+      "id": 3,
+      "name": "Азбука"
+    },
+    {
+      "id": 4,
+      "name": "МИФ"
+    },
+    {
+      "id": 5,
+      "name": "Росмэн"
+    }
+  ],
+  "bindings": [
+    {
+      "id": 1,
+      "name": "Твёрдый"
+    },
+    {
+      "id": 2,
+      "name": "Мягкий"
+    }
+  ]
+}
