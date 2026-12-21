@@ -90,3 +90,43 @@ test("показывает ошибку при неверных учётных �
   await expect(page.locator("#login-error")).toBeVisible();
   await expect(page.locator("#login-error")).toContainText("Неверный пользователь или пароль");
 });
+
+
+test("показывает жанры, издательства и переплёты", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-tab="genres"]').click();
+  await expect(page.locator("#section-title")).toHaveText("Жанры");
+  await expect(page.locator("tbody")).toContainText("Fantasy");
+
+  await page.locator('[data-tab="publishers"]').click();
+  await expect(page.locator("#section-title")).toHaveText("Издательства");
+  await expect(page.locator("tbody")).toContainText("Bloomsbury");
+
+  await page.locator('[data-tab="bindings"]').click();
+  await expect(page.locator("#section-title")).toHaveText("Переплёты");
+  await expect(page.locator("tbody")).toContainText("Твёрдый");
+  await expect(page.locator("#add-button")).toBeDisabled();
+});
+
+test("переключает направление сортировки", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Сортировать по столбцу Год" }).click();
+  let titles = await page.locator("tbody tr .title-cell").allTextContents();
+  expect(titles).toEqual(["The Hobbit", "Harry Potter"]);
+  await page.getByRole("button", { name: /Сортировать по столбцу Год/ }).click();
+  titles = await page.locator("tbody tr .title-cell").allTextContents();
+  expect(titles).toEqual(["Harry Potter", "The Hobbit"]);
+});
+
+test("на мобильном экране строки таблицы получают подписи полей", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await expect(page.locator("tbody tr").first().locator("td").first()).toHaveAttribute("data-label", "ID");
+  await expect(page.locator("tbody tr").first().locator("td").nth(1)).toHaveAttribute("data-label", "Название");
+});
+
+test("не показывает кнопки редактирования без авторизации", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Изменить" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Удалить" })).toHaveCount(0);
+});
