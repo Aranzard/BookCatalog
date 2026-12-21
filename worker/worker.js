@@ -56,14 +56,14 @@ export default {
         const genreId = v.genre ? await findOrCreateName(env.DB, "Genres", v.genre) : null;
         const r = await env.DB.prepare(`INSERT INTO Books(title,year,price,author_id,genre_id,publisher_id,is_hardcover)
           VALUES(?,?,?,?,?,?,?)`).bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.is_hardcover).run();
-        return json({ ok:true, id:r.meta.last_row_id });
+        return json({ ok:true, id:r.meta.last_row_id, github_sync: await syncDatabaseToGitHub(env) });
       }
       if (path.startsWith("/books/")) {
         const id = Number(path.split("/")[2]);
         if (!Number.isInteger(id) || id < 1) return json({ error:"Некорректный ID." },400);
         if (request.method === "DELETE") {
           await env.DB.prepare("DELETE FROM Books WHERE id=?").bind(id).run();
-          return json({ ok:true });
+          return json({ ok:true, github_sync: await syncDatabaseToGitHub(env) });
         }
         const v = await request.json();
         if (!validBook(v)) return json({ error:"Проверьте название, год, цену и автора." },400);
@@ -71,7 +71,7 @@ export default {
         const genreId = v.genre ? await findOrCreateName(env.DB, "Genres", v.genre) : null;
         await env.DB.prepare(`UPDATE Books SET title=?,year=?,price=?,author_id=?,genre_id=?,publisher_id=?,is_hardcover=? WHERE id=?`)
           .bind(v.title.trim(),v.year,v.price ?? null,authorId,genreId,v.publisher_id ?? null,v.is_hardcover,id).run();
-        return json({ ok:true });
+        return json({ ok:true, github_sync: await syncDatabaseToGitHub(env) });
       }
 
       const match = path.match(/^\/(authors|genres|publishers|bindings)(?:\/(\d+))?$/);
@@ -88,13 +88,13 @@ export default {
           const id=Number(idText);
           if (request.method === "DELETE") {
             await env.DB.prepare(`DELETE FROM ${cfg.table} WHERE id=?`).bind(id).run();
-            return json({ok:true});
+            return json({ok:true, github_sync: await syncDatabaseToGitHub(env)});
           }
           if (request.method === "PUT") {
             const v=await request.json();
             if (!validName(v.name)) return json({error:"Введите название."},400);
             await env.DB.prepare(`UPDATE ${cfg.table} SET name=? WHERE id=?`).bind(v.name.trim(),id).run();
-            return json({ok:true});
+            return json({ok:true, github_sync: await syncDatabaseToGitHub(env)});
           }
         }
       }
@@ -130,4 +130,84 @@ function corsHeaders() {
 }
 function json(data,status=200,extra={}) {
   return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8",...corsHeaders(),...extra}});
+}
+
+/*
+ * Экспортирует все пять таблиц D1 в data/catalog.json репозитория GitHub.
+ * GITHUB_TOKEN должен быть задан как секрет Cloudflare Worker.
+ */
+async function syncDatabaseToGitHub(env) {
+  if (!env.GITHUB_TOKEN) {
+    return { ok: false, error: "Не задан секрет GITHUB_TOKEN в настройках Worker." };
+  }
+
+  const repo = env.REPO || "Aranzard/BookCatalog";
+  const branch = env.GITHUB_BRANCH || "main";
+  const filePath = "data/catalog.json";
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+
+  try {
+    const [books, authors, genres, publishers, bindings] = await Promise.all([
+      env.DB.prepare("SELECT * FROM Books ORDER BY id").all(),
+      env.DB.prepare("SELECT * FROM Authors ORDER BY id").all(),
+      env.DB.prepare("SELECT * FROM Genres ORDER BY id").all(),
+      env.DB.prepare("SELECT * FROM Publishers ORDER BY id").all(),
+      env.DB.prepare("SELECT * FROM Bindings ORDER BY id").all()
+    ]);
+
+    const exportData = {
+      exported_at: new Date().toISOString(),
+      books: books.results,
+      authors: authors.results,
+      genres: genres.results,
+      publishers: publishers.results,
+      bindings: bindings.results
+    };
+    const content = JSON.stringify(exportData, null, 2);
+    const headers = {
+      "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+
+    // Получаем SHA существующего файла: он требуется GitHub для обновления.
+    const currentResponse = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+    let sha;
+    if (currentResponse.status === 200) {
+      const currentFile = await currentResponse.json();
+      sha = currentFile.sha;
+    } else if (currentResponse.status !== 404) {
+      throw new Error(`GitHub GET завершился с кодом ${currentResponse.status}.`);
+    }
+
+    // Кодируем UTF-8, чтобы русские названия корректно сохранялись в JSON.
+    const bytes = new TextEncoder().encode(content);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    const encodedContent = btoa(binary);
+
+    const body = {
+      message: "Sync catalog data from Cloudflare D1",
+      content: encodedContent,
+      branch
+    };
+    if (sha) body.sha = sha;
+
+    const updateResponse = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body)
+    });
+    if (!updateResponse.ok) {
+      const details = await updateResponse.text();
+      throw new Error(`GitHub PUT завершился с кодом ${updateResponse.status}: ${details.slice(0, 300)}`);
+    }
+
+    return { ok: true, path: filePath, branch };
+  } catch (error) {
+    return { ok: false, error: String(error?.message || error) };
+  }
 }
