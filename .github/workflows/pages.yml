@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths-ignore:
       - "data/books.json"
+      - "data/catalog.json"
       - "worker/**"
       - "README.md"
   pull_request:
     branches: [main]
     paths-ignore:
       - "data/books.json"
+      - "data/catalog.json"
       - "worker/**"
       - "README.md"
   workflow_dispatch:
@@ -22,7 +24,7 @@ concurrency:
 jobs:
   test:
     name: Frontend tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,7 +47,7 @@ jobs:
     name: Build GitHub Pages
     needs: test
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -74,7 +76,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       actions: read
       pages: write
