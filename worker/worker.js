@@ -82,7 +82,7 @@ export default {
           const v = await request.json();
           if (!validName(v.name)) return json({ error:"Введите название." },400);
           const r = await env.DB.prepare(`INSERT INTO ${cfg.table}(name) VALUES(?)`).bind(v.name.trim()).run();
-          return json({ ok:true,id:r.meta.last_row_id });
+          return json({ ok:true,id:r.meta.last_row_id, github_sync: await syncDatabaseToGitHub(env) });
         }
         if (idText) {
           const id=Number(idText);
