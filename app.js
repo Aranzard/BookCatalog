@@ -75,6 +75,7 @@
       if(active==="books"){
         cell(tr,x.id,"id-cell");cell(tr,x.title,"title-cell");cell(tr,x.author);cell(tr,x.year);cell(tr,x.price);cell(tr,x.genre);cell(tr,x.publisher);cell(tr,x.is_hardcover===1?"Твёрдый":x.is_hardcover===0?"Мягкий":"—");if(password){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}
       }else{cell(tr,x.id,"id-cell");cell(tr,x.name,"title-cell");if(password&&active!=="bindings"){const td=cell(tr,"","actions-cell");action(td,"Изменить",()=>openEditor(x));action(td,"Удалить",()=>remove(x),true);}}
+      tr.querySelectorAll("td").forEach((td, index) => { td.dataset.label = td.classList.contains("actions-cell") ? "Действия" : (columns[index]?.label || ""); });
       tbody.append(tr);
     }
   }
