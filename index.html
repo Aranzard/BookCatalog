@@ -1,20 +1,18 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Веб-каталог книг BookCatalog"><title>BookCatalog</title>
-<link rel="stylesheet" href="./style.css?v=20261221-mobile-layout"><script src="./config.js"></script><script src="./app.js?v=20261221-mobile-layout" defer></script></head>
+<link rel="stylesheet" href="./style.css?v=20261225-supabase-auth">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script><script src="./app.js?v=20261225-supabase-auth" defer></script></head>
 <body><main class="page">
 <header class="topbar"><div><p class="eyebrow">BOOKCATALOG</p><h1>База данных библиотеки</h1><p class="subtitle">Управление книгами и справочниками.</p></div>
 <a class="repo-link" href="https://github.com/Aranzard/BookCatalog" target="_blank" rel="noopener noreferrer">Репозиторий GitHub ↗</a></header>
-<nav class="tabs" aria-label="Таблицы базы данных">
-<button data-tab="books" class="active">Книги</button><button data-tab="authors">Авторы</button><button data-tab="genres">Жанры</button><button data-tab="publishers">Издательства</button><button data-tab="bindings">Переплёты</button></nav>
-<section class="toolbar"><label class="search-wrap"><span class="sr-only">Поиск</span><input id="search" type="search" placeholder="Поиск по книгам"></label><button id="add-button" class="button button-primary">Авторизация</button></section>
+<nav class="tabs" aria-label="Таблицы базы данных"><button data-tab="books" class="active">Книги</button><button data-tab="authors">Авторы</button><button data-tab="genres">Жанры</button><button data-tab="publishers">Издательства</button><button data-tab="bindings">Переплёты</button></nav>
+<section class="toolbar"><label class="search-wrap"><span class="sr-only">Поиск</span><input id="search" type="search" placeholder="Поиск по книгам"></label><button id="add-button" class="button button-primary">Войти</button></section>
 <p id="status" class="status" role="status">Загрузка базы данных…</p>
-<section class="table-card"><div class="section-heading"><h2 id="section-title">Книги</h2></div><div class="table-scroll"><table><thead><tr id="table-head">
-<th>ID</th><th>Название</th><th>Автор</th><th>Год</th><th>Цена</th><th>Жанр</th><th>Издательство</th><th>Переплёт</th><th>Действия</th>
-</tr></thead><tbody id="data-body"><tr><td class="empty" colspan="9">Загрузка…</td></tr></tbody></table></div>
-<footer class="table-footer"><span id="count">0 записей</span><span>Хранилище: Cloudflare D1</span></footer></section>
+<section class="table-card"><div class="section-heading"><h2 id="section-title">Книги</h2></div><div class="table-scroll"><table><thead><tr id="table-head"><th>ID</th><th>Название</th><th>Автор</th><th>Год</th><th>Цена</th><th>Жанр</th><th>Издательство</th><th>Переплёт</th></tr></thead><tbody id="data-body"><tr><td class="empty" colspan="8">Загрузка…</td></tr></tbody></table></div>
+<footer class="table-footer"><span id="count">0 записей</span><span>Хранилище: TatNet Supabase</span></footer></section>
 <dialog id="edit-dialog" class="password-dialog wide-dialog"><form id="edit-form"><h2 id="dialog-title">Запись</h2><div id="edit-fields" class="form-grid"></div><div class="form-actions"><button id="cancel-edit" class="button button-secondary" type="button">Отмена</button><button class="button button-primary" type="submit">Сохранить</button></div></form></dialog>
-<dialog id="login-dialog" class="password-dialog"><form id="login-form"><h2>Авторизация</h2><label for="login-username">Пользователь</label><input id="login-username" autocomplete="username" required>
+<dialog id="login-dialog" class="password-dialog"><form id="login-form"><h2>Вход редактора</h2><label for="login-username">Email</label><input id="login-username" type="email" autocomplete="username" required>
 <label for="login-password">Пароль</label><input id="login-password" type="password" autocomplete="current-password" required>
 <p id="login-error" class="login-error" role="alert" hidden></p><div class="form-actions"><button id="cancel-login" class="button button-secondary" type="button">Отмена</button><button class="button button-primary" type="submit">Войти</button></div></form></dialog>
-<footer class="page-footer"><span>BookCatalog</span><span>Cloudflare D1</span></footer></main></body></html>
+<footer class="page-footer"><span>BookCatalog</span><span>TatNet Supabase</span></footer></main></body></html>
