@@ -26,7 +26,7 @@ test.describe("Интеграция с TatNet Supabase и публичным к�
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "База данных библиотеки" })).toBeVisible();
     await page.getByRole("button", { name: "Войти" }).click();
-    await expect(page.getByLabel("Email")).toBeVisible();
+    await expect(page.getByLabel("Логин")).toBeVisible();
     await expect(page.getByLabel("Пароль")).toBeVisible();
   });
 });
