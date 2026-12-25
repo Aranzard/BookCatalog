@@ -67,3 +67,6 @@ td, th { overflow-wrap: anywhere; }
   tbody td { grid-template-columns: minmax(76px, 32%) minmax(0, 1fr); gap: 7px; }
   .tabs button { padding-right: 10px; padding-left: 10px; }
 }
+
+.toolbar-actions{display:flex;gap:8px;align-items:center}
+@media(max-width:680px){.toolbar-actions{width:100%}.toolbar-actions .button{flex:1}}
