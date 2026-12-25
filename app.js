@@ -7,7 +7,7 @@
   let data={books:[],authors:[],genres:[],publishers:[],bindings:[]},active="books",session=null,editing=null,sortKey=null,sortDirection=1;
   const $=id=>document.getElementById(id),status=$("status"),tbody=$("data-body"),dialog=$("edit-dialog"),fields=$("edit-fields"),form=$("edit-form");
   function message(s,error=false){status.textContent=s;status.className="status"+(error?" status-error":"");}
-  function isEditor(){return Boolean(session?.user);}
+  function isEditor(){return session?.user?.app_metadata?.role==="editor";}
   async function load(){
     try{
       const [books,authors,genres,publishers,bindings]=await Promise.all([
@@ -97,9 +97,9 @@
   $("add-button").onclick=()=>{if(active==="bindings")return;isEditor()?openEditor():($("login-error").hidden=true,$("login-dialog").showModal());};
   $("login-form").addEventListener("submit",async e=>{
     e.preventDefault();$("login-error").hidden=true;
-    const email=$("login-username").value.trim(),password=$("login-password").value;
+    const login=$("login-username").value.trim(),email=login==="0"?"0@book.catalog":login,password=$("login-password").value;
     const {data:result,error}=await client.auth.signInWithPassword({email,password});
-    if(error||!result.session){$("login-error").textContent="Не удалось войти. Проверьте email и пароль."; $("login-error").hidden=false;return;}
+    if(error||!result.session){$("login-error").textContent="Не удалось войти. Проверьте логин и пароль."; $("login-error").hidden=false;return;} if(result.session.user?.app_metadata?.role!=="editor"){await client.auth.signOut();session=null;$("login-error").textContent="У аккаунта нет прав редактора."; $("login-error").hidden=false;return;}
     session=result.session;$("login-dialog").close();$("login-password").value="";render();message("Вход выполнен.");
   });
   $("cancel-edit").onclick=()=>dialog.close();$("cancel-login").onclick=()=>$("login-dialog").close();
