@@ -4,16 +4,10 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "data/books.json"
-      - "data/catalog.json"
-      - "worker/**"
       - "README.md"
   pull_request:
     branches: [main]
     paths-ignore:
-      - "data/books.json"
-      - "data/catalog.json"
-      - "worker/**"
       - "README.md"
   workflow_dispatch:
 
@@ -59,9 +53,8 @@ jobs:
 
       - name: Prepare website files
         run: |
-          mkdir -p _site/data
+          mkdir -p _site
           cp index.html style.css app.js config.js _site/
-          cp data/books.json _site/data/
           touch _site/.nojekyll
 
       - name: Upload Pages artifact
