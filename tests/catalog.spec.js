@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
 
 test("загружает страницу каталога и открывает форму входа", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "База данных библиотеки" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Каталог библиотеки" })).toBeVisible();
   await page.getByRole("button", { name: "Войти" }).click();
   await expect(page.getByLabel("Логин")).toBeVisible();
   await expect(page.getByLabel("Пароль")).toBeVisible();
